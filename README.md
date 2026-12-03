@@ -23,6 +23,9 @@ Then visit `http://localhost:8000`.
 - Equip weapons, mobility items, and support items.
 - Remove equipped items or reset the full build.
 - View live DPS, mobility, shield, and filled-slot summaries.
+- Save and reload named builds with browser `localStorage`.
+- Compare a captured Build A snapshot with the current Build B.
+- Clear or refill empty loadout slots with explicit visual affordances.
 
 ## Dataset note
 

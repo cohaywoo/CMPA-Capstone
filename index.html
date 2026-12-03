@@ -54,6 +54,7 @@
     .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #68a675; box-shadow: 0 0 0 3px #68a67522; }
     .reset-button { padding: 8px 12px; border: 1px solid var(--line); border-radius: 5px; background: transparent; font-size: 11px; font-weight: 700; cursor: pointer; }
     .reset-button:hover { border-color: var(--ink); }
+    .reset-button.primary { border-color: var(--ink); background: var(--ink); color: var(--lime); }
     .mobile-brand { display: none; }
 
     .intro { display: flex; justify-content: space-between; align-items: end; gap: 20px; padding: 27px 0 18px; }
@@ -88,6 +89,9 @@
     .slots { padding: 4px 14px 11px; }
     .slot { display: grid; grid-template-columns: 29px minmax(0, 1fr) auto; align-items: center; gap: 9px; min-height: 62px; border-bottom: 1px solid #edede6; }
     .slot:last-child { border-bottom: 0; }
+    .slot.empty-slot { margin: 7px 0; border: 1px dashed #bdc2b6; border-radius: 5px; background: #fafaf5; }
+    .slot.empty-slot .slot-number { border-style: dashed; background: #fff; }
+    .slot.empty-slot .slot-item { color: #72796f; }
     .slot-number { display: grid; width: 26px; height: 26px; place-items: center; border: 1px solid #e1e3d9; border-radius: 5px; color: #737b73; font: 700 12px "Barlow Condensed", sans-serif; }
     .slot-copy { min-width: 0; }
     .slot-name { display: block; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
@@ -127,6 +131,21 @@
     .equip-button:hover:not(:disabled) { border-color: var(--ink); background: var(--lime); color: var(--ink); }
     .equip-button:disabled { border-color: transparent; background: #eff0e7; color: #6a7167; cursor: default; }
     .empty-state { padding: 28px 12px; color: var(--muted); text-align: center; font-size: 11px; }
+    .saved-builds { margin: 0 14px; padding: 12px 0 14px; border-top: 1px solid #e8e8df; }
+    .saved-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .saved-title { font-size: 10px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+    .saved-list { display: grid; gap: 6px; margin-top: 8px; }
+    .saved-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; }
+    .saved-name { overflow: hidden; color: #555c53; font-size: 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .mini-button { padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff; font-size: 9px; font-weight: 800; cursor: pointer; }
+    .mini-button:hover { border-color: var(--ink); }
+    .compare-panel { display: none; grid-column: 1 / -1; }
+    .compare-panel.open { display: block; }
+    .compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px; }
+    .compare-build { padding: 12px; border: 1px solid #e5e6dc; border-radius: 5px; background: #fafaf5; }
+    .compare-build h3 { margin: 0 0 9px; font: 700 16px "Barlow Condensed", sans-serif; }
+    .delta-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #ecece3; font-size: 10px; }
+    .delta-row strong { color: #5b6d32; }
     .notice { display: flex; align-items: start; gap: 8px; margin-top: 13px; padding: 10px 12px; border: 1px solid #e3e1d5; border-radius: 5px; background: #eeeee4; color: #646a60; font-size: 9px; line-height: 1.5; }
     .notice strong { color: #353b34; }
     .notice-mark { color: #ba7049; font-size: 13px; font-weight: 700; line-height: 1.1; }
@@ -161,6 +180,7 @@
       .stat-card { min-height: 91px; padding: 10px 11px; }
       .stat-value { font-size: 24px; }
       .workspace { grid-template-columns: 1fr; gap: 11px; }
+      .compare-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 430px) {
       .intro { display: block; }
@@ -195,6 +215,8 @@
         <div class="crumb">Workspace <span aria-hidden="true">/</span> <b>Loadout planner</b></div>
         <div class="top-actions">
           <div class="build-label"><span class="live-dot" aria-hidden="true"></span><span id="build-status">Draft build</span></div>
+          <button class="reset-button" id="compare-button" type="button" aria-expanded="false">Compare</button>
+          <button class="reset-button primary" id="save-button" type="button">Save build</button>
           <button class="reset-button" id="reset-button" type="button" title="Clear all equipped items">Reset build</button>
         </div>
       </header>
@@ -247,6 +269,10 @@
           </div>
           <div class="slots" id="slots" aria-live="polite"></div>
           <div class="loadout-foot"><span class="slots-status"><i aria-hidden="true"></i><span id="slot-hint">Ready to equip</span></span><span>Changes update live</span></div>
+          <div class="saved-builds" id="saved-builds">
+            <div class="saved-head"><span class="saved-title">Saved builds</span><span class="catalog-count" id="saved-count">0 saved</span></div>
+            <div class="saved-list" id="saved-list"></div>
+          </div>
         </section>
 
         <section class="panel" aria-labelledby="catalog-heading">
@@ -264,6 +290,14 @@
             </div>
           </div>
           <div class="item-list" id="item-list" aria-live="polite"></div>
+        </section>
+
+        <section class="panel compare-panel" id="compare-panel" aria-labelledby="compare-heading">
+          <div class="panel-head">
+            <div><h2 class="panel-title" id="compare-heading">Loadout comparison</h2><div class="panel-kicker">Build A snapshot vs. current Build B</div></div>
+            <button class="mini-button" id="close-compare" type="button">Close</button>
+          </div>
+          <div class="compare-grid" id="compare-grid"></div>
         </section>
       </section>
 
@@ -293,7 +327,18 @@
       { id: "support", label: "Support", group: "support" }
     ];
     const defaultBuild = { primary: "carbine", secondary: "smg", close: "scatter", mobility: "shockwave", support: "shield" };
-    const state = { ...defaultBuild };
+    const storageKeys = { draft: "dropzone-lab-draft", builds: "dropzone-lab-builds" };
+    let comparisonSnapshot = null;
+    let savedBuilds = [];
+    let state = { ...defaultBuild };
+    try {
+      const storedDraft = JSON.parse(localStorage.getItem(storageKeys.draft));
+      if (storedDraft && typeof storedDraft === "object") state = { ...defaultBuild, ...storedDraft };
+      const storedBuilds = JSON.parse(localStorage.getItem(storageKeys.builds));
+      if (Array.isArray(storedBuilds)) savedBuilds = storedBuilds;
+    } catch (error) {
+      console.warn("Local build storage could not be read.", error);
+    }
     let activeFilter = "all";
     let toastTimer;
 
@@ -306,7 +351,7 @@
       slotDefinitions.forEach((slot, index) => {
         const selected = itemById(state[slot.id]);
         const row = document.createElement("div");
-        row.className = "slot";
+        row.className = `slot${selected ? "" : " empty-slot"}`;
         const number = document.createElement("span");
         number.className = "slot-number";
         number.textContent = String(index + 1).padStart(2, "0");
@@ -411,13 +456,127 @@
       showToast(`${item.name} equipped`);
     }
 
-    function updateStats() {
-      const equipped = slotDefinitions.map((slot) => itemById(state[slot.id])).filter(Boolean);
+    function calculateStats(build) {
+      const equipped = slotDefinitions.map((slot) => itemById(build[slot.id])).filter(Boolean);
       const weapons = equipped.filter((item) => item.group === "weapon");
-      const peakDps = weapons.reduce((best, item) => Math.max(best, item.damage * item.rate), 0);
-      const mobility = Math.max(0, Math.min(100, 100 + equipped.reduce((sum, item) => sum + (item.mobility || 0), 0)));
-      const shield = equipped.reduce((sum, item) => sum + (item.shield || 0), 0);
-      const filled = equipped.length;
+      return {
+        dps: weapons.reduce((best, item) => Math.max(best, item.damage * item.rate), 0),
+        mobility: Math.max(0, Math.min(100, 100 + equipped.reduce((sum, item) => sum + (item.mobility || 0), 0))),
+        shield: equipped.reduce((sum, item) => sum + (item.shield || 0), 0),
+        filled: equipped.length
+      };
+    }
+
+    function persistDraft() {
+      try {
+        localStorage.setItem(storageKeys.draft, JSON.stringify(state));
+      } catch (error) {
+        console.warn("The current build could not be saved locally.", error);
+      }
+    }
+
+    function persistSavedBuilds() {
+      try {
+        localStorage.setItem(storageKeys.builds, JSON.stringify(savedBuilds));
+      } catch (error) {
+        console.warn("Saved builds could not be stored locally.", error);
+      }
+    }
+
+    function renderSavedBuilds() {
+      element("saved-count").textContent = `${savedBuilds.length} saved`;
+      const list = element("saved-list");
+      list.replaceChildren();
+      if (!savedBuilds.length) {
+        const empty = document.createElement("span");
+        empty.className = "saved-name";
+        empty.textContent = "No builds saved yet.";
+        list.append(empty);
+        return;
+      }
+      savedBuilds.forEach((build, index) => {
+        const row = document.createElement("div");
+        row.className = "saved-row";
+        const name = document.createElement("span");
+        name.className = "saved-name";
+        name.textContent = build.name;
+        const load = document.createElement("button");
+        load.className = "mini-button";
+        load.type = "button";
+        load.textContent = "Load";
+        load.addEventListener("click", () => {
+          state = { ...defaultBuild, ...build.loadout };
+          update();
+          showToast(`${build.name} loaded`);
+        });
+        const remove = document.createElement("button");
+        remove.className = "mini-button";
+        remove.type = "button";
+        remove.textContent = "Delete";
+        remove.addEventListener("click", () => {
+          savedBuilds.splice(index, 1);
+          persistSavedBuilds();
+          renderSavedBuilds();
+          showToast("Saved build deleted");
+        });
+        row.append(name, load, remove);
+        list.append(row);
+      });
+    }
+
+    function deltaText(current, previous) {
+      const difference = Math.round(current - previous);
+      return `${difference > 0 ? "+" : ""}${difference}`;
+    }
+
+    function renderComparison() {
+      if (!comparisonSnapshot) return;
+      const currentStats = calculateStats(state);
+      const previousStats = calculateStats(comparisonSnapshot);
+      const grid = element("compare-grid");
+      grid.replaceChildren();
+      [
+        { title: "Build A", stats: previousStats },
+        { title: "Build B", stats: currentStats }
+      ].forEach((build) => {
+        const card = document.createElement("article");
+        card.className = "compare-build";
+        const heading = document.createElement("h3");
+        heading.textContent = build.title;
+        card.append(heading);
+        [["Peak DPS", "dps", "DMG/s"], ["Mobility", "mobility", "/100"], ["Shield", "shield", "PTS"], ["Slots", "filled", "/5"]].forEach(([label, key, unit]) => {
+          const row = document.createElement("div");
+          row.className = "delta-row";
+          const name = document.createElement("span");
+          name.textContent = label;
+          const value = document.createElement("strong");
+          value.textContent = `${Math.round(build.stats[key])} ${unit}`;
+          row.append(name, value);
+          card.append(row);
+        });
+        grid.append(card);
+      });
+      const deltaCard = document.createElement("article");
+      deltaCard.className = "compare-build";
+      deltaCard.style.gridColumn = "1 / -1";
+      const deltaHeading = document.createElement("h3");
+      deltaHeading.textContent = "Build B changes";
+      deltaCard.append(deltaHeading);
+      [["Peak DPS", "dps"], ["Mobility", "mobility"], ["Shield", "shield"], ["Slots", "filled"]].forEach(([label, key]) => {
+        const row = document.createElement("div");
+        row.className = "delta-row";
+        const name = document.createElement("span");
+        name.textContent = label;
+        const value = document.createElement("strong");
+        value.textContent = deltaText(currentStats[key], previousStats[key]);
+        row.append(name, value);
+        deltaCard.append(row);
+      });
+      grid.append(deltaCard);
+    }
+
+    function updateStats() {
+      const { dps: peakDps, mobility, shield, filled } = calculateStats(state);
       element("dps-value").textContent = Math.round(peakDps);
       element("mobility-value").textContent = mobility;
       element("shield-value").textContent = shield;
@@ -434,7 +593,10 @@
     function update() {
       renderSlots();
       renderCatalog();
+      renderSavedBuilds();
       updateStats();
+      persistDraft();
+      if (element("compare-panel").classList.contains("open")) renderComparison();
     }
 
     function showToast(message) {
@@ -457,6 +619,30 @@
       });
     });
     element("search").addEventListener("input", renderCatalog);
+    element("save-button").addEventListener("click", () => {
+      const name = window.prompt("Name this loadout", `Loadout ${savedBuilds.length + 1}`);
+      if (name === null) return;
+      const trimmedName = name.trim();
+      if (!trimmedName) {
+        showToast("Enter a build name");
+        return;
+      }
+      savedBuilds.push({ name: trimmedName, loadout: { ...state } });
+      persistSavedBuilds();
+      renderSavedBuilds();
+      showToast(`${trimmedName} saved locally`);
+    });
+    element("compare-button").addEventListener("click", () => {
+      comparisonSnapshot = { ...state };
+      element("compare-panel").classList.add("open");
+      element("compare-button").setAttribute("aria-expanded", "true");
+      renderComparison();
+      element("compare-panel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    element("close-compare").addEventListener("click", () => {
+      element("compare-panel").classList.remove("open");
+      element("compare-button").setAttribute("aria-expanded", "false");
+    });
     element("reset-button").addEventListener("click", () => {
       slotDefinitions.forEach((slot) => { state[slot.id] = null; });
       update();
